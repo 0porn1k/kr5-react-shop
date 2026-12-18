@@ -1,3 +1,17 @@
+export const CATEGORY_TITLES = {
+  kitchen: 'Кухня',
+  home: 'Дом',
+  electronics: 'Электроника'
+};
+
+export function formatPrice(price) {
+  return `${price.toLocaleString('ru-RU')} руб.`;
+}
+
+export function getCategoryTitle(category) {
+  return CATEGORY_TITLES[category] || category;
+}
+
 export function searchProducts(products, query) {
   const normalizedQuery = query.trim().toLowerCase();
   if (normalizedQuery === '') {

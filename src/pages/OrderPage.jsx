@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Paper,
+  Stack,
+  Typography
+} from '@mui/material';
 import FormField from '../components/FormField';
 import { validateOrderForm } from '../utils/formValidation';
 
@@ -15,7 +23,8 @@ const initialFormData = {
 function OrderPage() {
   const [formData, setFormData] = useState(initialFormData);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [formMessage, setFormMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formMessage, setFormMessage] = useState(null);
 
   const errors = validateOrderForm(formData);
   const isFormValid = Object.keys(errors).length === 0;
@@ -51,28 +60,38 @@ function OrderPage() {
       ...prevFormData,
       [name]: value
     }));
-    setFormMessage('');
+    setFormMessage(null);
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setIsSubmitted(true);
+    setFormMessage(null);
 
     if (!isFormValid) {
-      setFormMessage('Проверьте поля формы.');
+      setFormMessage({
+        severity: 'warning',
+        text: 'Проверьте поля формы.'
+      });
       return;
     }
 
+    setIsSubmitting(true);
+    await new Promise((resolve) => setTimeout(resolve, 700));
     console.table(formData);
-    setFormMessage('Заявка подготовлена. Данные выведены в консоль.');
-    localStorage.removeItem(ORDER_DRAFT_STORAGE_KEY);
-    setFormData(initialFormData);
+    setIsSubmitting(false);
     setIsSubmitted(false);
+    setFormData(initialFormData);
+    setFormMessage({
+      severity: 'success',
+      text: 'Заявка успешно подготовлена и отправлена (имитация). Данные выведены в консоль.'
+    });
+    localStorage.removeItem(ORDER_DRAFT_STORAGE_KEY);
   }
 
   function handleResetDraft() {
     setFormData(initialFormData);
-    setFormMessage('');
+    setFormMessage(null);
     setIsSubmitted(false);
     localStorage.removeItem(ORDER_DRAFT_STORAGE_KEY);
   }
@@ -89,7 +108,7 @@ function OrderPage() {
             Заявка на консультацию
           </Typography>
           <Typography color="text.secondary">
-            Заполните форму. Данные сохраняются как черновик в браузере.
+            Заполните форму. Данные сохраняются как черновик в браузере, а отправка имитируется без backend.
           </Typography>
         </Box>
 
@@ -136,12 +155,20 @@ function OrderPage() {
           />
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            <Button variant="contained" type="submit">
-              Отправить заявку
+            <Button
+              variant="contained"
+              type="submit"
+              disabled={isSubmitting}
+              startIcon={
+                isSubmitting ? <CircularProgress size={18} color="inherit" /> : undefined
+              }
+            >
+              {isSubmitting ? 'Отправка...' : 'Отправить заявку'}
             </Button>
             <Button
               variant="outlined"
               type="button"
+              disabled={isSubmitting}
               onClick={handleResetDraft}
             >
               Очистить черновик
@@ -149,8 +176,8 @@ function OrderPage() {
           </Stack>
 
           {formMessage && (
-            <Alert severity={isFormValid ? 'success' : 'warning'}>
-              {formMessage}
+            <Alert severity={formMessage.severity}>
+              {formMessage.text}
             </Alert>
           )}
         </Box>
