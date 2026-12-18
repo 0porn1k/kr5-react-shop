@@ -1,77 +1,33 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
-import { getProducts } from '../api/productsApi';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Pagination,
+  Stack,
+  Typography
+} from '@mui/material';
 import CatalogControls from '../components/CatalogControls';
 import ProductList from '../components/ProductList';
+import { useShop } from '../context/ShopContext';
+import { useProducts } from '../hooks/useProducts';
 import { getPreparedProducts } from '../utils/productUtils';
 
-const ADDED_COUNT_STORAGE_KEY = 'kr5-react-shop-added-count';
+const ITEMS_PER_PAGE = 6;
 
 function CatalogPage() {
-  const [products, setProducts] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [reloadKey, setReloadKey] = useState(0);
+  const { addToCart, cartCount, favoriteIds, toggleFavorite } = useShop();
+  const { products, isLoading, error, retry } = useProducts();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortType, setSortType] = useState('default');
-  const [addedCount, setAddedCount] = useState(() => {
-    const savedCount = localStorage.getItem(ADDED_COUNT_STORAGE_KEY);
-    if (!savedCount) {
-      return 0;
-    }
-    return Number(savedCount) || 0;
-  });
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
-    const controller = new AbortController();
-    let isActive = true;
-
-    async function loadProducts() {
-      try {
-        setIsLoading(true);
-        setError('');
-        const loadedProducts = await getProducts({
-          signal: controller.signal
-        });
-        if (isActive) {
-          setProducts(loadedProducts);
-        }
-      } catch (err) {
-        if (err.name === 'AbortError') {
-          return;
-        }
-        if (isActive) {
-          setError(err.message || 'Не удалось загрузить товары.');
-        }
-      } finally {
-        if (isActive) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    loadProducts();
-
-    return () => {
-      isActive = false;
-      controller.abort();
-    };
-  }, [reloadKey]);
-
-  useEffect(() => {
-    localStorage.setItem(ADDED_COUNT_STORAGE_KEY, String(addedCount));
-  }, [addedCount]);
-
-  function handleRetry() {
-    setReloadKey((prevKey) => prevKey + 1);
-  }
-
-  function handleAddToCart(product) {
-    console.log(`Товар добавлен: ${product.title}`);
-    setAddedCount((prevCount) => prevCount + 1);
-  }
+    setCurrentPage(1);
+  }, [searchQuery, selectedCategory, sortType]);
 
   if (isLoading) {
     return (
@@ -91,7 +47,7 @@ function CatalogPage() {
           <Alert severity="error">
             Не удалось загрузить каталог: {error}
           </Alert>
-          <Button variant="contained" type="button" onClick={handleRetry}>
+          <Button variant="contained" type="button" onClick={retry} sx={{ justifySelf: 'flex-start' }}>
             Попробовать снова
           </Button>
         </Box>
@@ -106,18 +62,27 @@ function CatalogPage() {
     sortType
   );
 
+  const totalPages = Math.max(1, Math.ceil(visibleProducts.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * ITEMS_PER_PAGE;
+  const paginatedProducts = visibleProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
   return (
     <main className="app-main">
-      <section className="catalog-page">
-        <div className="catalog-page__header">
-          <h2>Каталог товаров</h2>
-          <p>
-            Найдено товаров: <strong>{visibleProducts.length}</strong>
-          </p>
-          <p>
-            Добавлено товаров: <strong>{addedCount}</strong>
-          </p>
-        </div>
+      <Box sx={{ display: 'grid', gap: 3 }}>
+        <Box>
+          <Typography variant="h4" component="h2" gutterBottom>
+            Каталог товаров
+          </Typography>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0.5, sm: 3 }}>
+            <Typography color="text.secondary">
+              Найдено товаров: <strong>{visibleProducts.length}</strong>
+            </Typography>
+            <Typography color="text.secondary">
+              Товаров в корзине: <strong>{cartCount}</strong>
+            </Typography>
+          </Stack>
+        </Box>
 
         <CatalogControls
           searchQuery={searchQuery}
@@ -129,10 +94,26 @@ function CatalogPage() {
         />
 
         <ProductList
-          products={visibleProducts}
-          onAddToCart={handleAddToCart}
+          products={paginatedProducts}
+          onAddToCart={addToCart}
+          favoriteIds={favoriteIds}
+          onToggleFavorite={toggleFavorite}
         />
-      </section>
+
+        {totalPages > 1 && (
+          <Stack spacing={1} alignItems="center" sx={{ pt: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              Страница {safePage} из {totalPages}
+            </Typography>
+            <Pagination
+              color="primary"
+              count={totalPages}
+              page={safePage}
+              onChange={(event, value) => setCurrentPage(value)}
+            />
+          </Stack>
+        )}
+      </Box>
     </main>
   );
 }

@@ -1,3 +1,5 @@
+import FavoriteIcon from '@mui/icons-material/Favorite';
+import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import { useEffect, useState } from 'react';
 import {
   Alert,
@@ -13,9 +15,12 @@ import {
 } from '@mui/material';
 import { Link, useParams } from 'react-router-dom';
 import { getProductById } from '../api/productsApi';
+import { useShop } from '../context/ShopContext';
+import { formatPrice, getCategoryTitle } from '../utils/productUtils';
 
 function ProductPage() {
   const { productId } = useParams();
+  const { addToCart, favoriteIds, toggleFavorite } = useShop();
   const [product, setProduct] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -75,7 +80,7 @@ function ProductPage() {
   if (error) {
     return (
       <main className="app-main">
-        <Stack spacing={2}>
+        <Stack spacing={2} alignItems="flex-start">
           <Alert severity="error">Не удалось загрузить товар: {error}</Alert>
           <Button variant="contained" onClick={handleRetry}>
             Попробовать снова
@@ -102,6 +107,8 @@ function ProductPage() {
       </main>
     );
   }
+
+  const isFavorite = favoriteIds.includes(product.id);
 
   return (
     <main className="app-main">
@@ -131,7 +138,7 @@ function ProductPage() {
               {product.description}
             </Typography>
             <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ mb: 2 }}>
-              <Chip label={product.category} variant="outlined" />
+              <Chip label={getCategoryTitle(product.category)} variant="outlined" />
               <Chip
                 label={product.isAvailable ? 'В наличии' : 'Нет в наличии'}
                 color={product.isAvailable ? 'success' : 'default'}
@@ -143,11 +150,28 @@ function ProductPage() {
               />
             </Stack>
             <Typography variant="h5" component="p" sx={{ mb: 2 }}>
-              {product.price.toLocaleString('ru-RU')} руб.
+              {formatPrice(product.price)}
             </Typography>
-            <Button component={Link} to="/order" variant="contained">
-              Оставить заявку
-            </Button>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} useFlexGap flexWrap="wrap">
+              <Button
+                variant="contained"
+                disabled={!product.isAvailable}
+                onClick={() => addToCart(product)}
+              >
+                {product.isAvailable ? 'Добавить в корзину' : 'Нет в наличии'}
+              </Button>
+              <Button
+                variant="outlined"
+                color="secondary"
+                startIcon={isFavorite ? <FavoriteIcon /> : <FavoriteBorderIcon />}
+                onClick={() => toggleFavorite(product.id)}
+              >
+                {isFavorite ? 'Убрать из избранного' : 'В избранное'}
+              </Button>
+              <Button component={Link} to="/order" variant="text">
+                Оставить заявку
+              </Button>
+            </Stack>
           </CardContent>
         </Card>
       </Stack>
