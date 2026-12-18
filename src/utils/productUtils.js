@@ -43,6 +43,16 @@ export function sortProducts(products, sortType) {
   return productsCopy;
 }
 
+export function resolveAssetUrl(path) {
+  if (!path) {
+    return '';
+  }
+  if (/^(https?:)?\/\//.test(path) || path.startsWith('data:')) {
+    return path;
+  }
+  return `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`;
+}
+
 export function getPreparedProducts(products, query, category, sortType) {
   let result = [...products];
   result = searchProducts(result, query);

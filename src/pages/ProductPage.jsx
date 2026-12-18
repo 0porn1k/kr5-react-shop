@@ -16,7 +16,7 @@ import {
 import { Link, useParams } from 'react-router-dom';
 import { getProductById } from '../api/productsApi';
 import { useShop } from '../context/ShopContext';
-import { formatPrice, getCategoryTitle } from '../utils/productUtils';
+import { formatPrice, getCategoryTitle, resolveAssetUrl } from '../utils/productUtils';
 
 function ProductPage() {
   const { productId } = useParams();
@@ -125,7 +125,7 @@ function ProductPage() {
           {product.image && (
             <CardMedia
               component="img"
-              image={product.image}
+              image={resolveAssetUrl(product.image)}
               alt={product.title}
               sx={{ height: { xs: 240, md: '100%' }, objectFit: 'cover' }}
             />

@@ -24,7 +24,7 @@ import {
   getPromoDiscountRate,
   normalizePromoCode
 } from '../utils/cartUtils';
-import { formatPrice } from '../utils/productUtils';
+import { formatPrice, resolveAssetUrl } from '../utils/productUtils';
 
 function CartPage() {
   const {
@@ -154,7 +154,7 @@ function CartPage() {
                 {item.image && (
                   <CardMedia
                     component="img"
-                    image={item.image}
+                    image={resolveAssetUrl(item.image)}
                     alt={item.title}
                     sx={{
                       height: '100%',

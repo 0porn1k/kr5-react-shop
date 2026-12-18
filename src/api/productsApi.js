@@ -1,4 +1,4 @@
-const PRODUCTS_URL = '/products.json';
+const PRODUCTS_URL = `${import.meta.env.BASE_URL}products.json`;
 
 async function requestJson(url, options = {}) {
   const response = await fetch(url, options);

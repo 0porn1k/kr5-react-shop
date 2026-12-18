@@ -14,7 +14,7 @@ import {
   Typography
 } from '@mui/material';
 import { Link, NavLink } from 'react-router-dom';
-import { formatPrice, getCategoryTitle } from '../utils/productUtils';
+import { formatPrice, getCategoryTitle, resolveAssetUrl } from '../utils/productUtils';
 
 function ProductCard({
   product,
@@ -28,7 +28,7 @@ function ProductCard({
         <CardMedia
           component="img"
           height="180"
-          image={product.image}
+          image={resolveAssetUrl(product.image)}
           alt={product.title}
         />
       )}
